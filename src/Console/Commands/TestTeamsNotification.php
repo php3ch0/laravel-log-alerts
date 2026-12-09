@@ -4,6 +4,7 @@ namespace Seadragon\LaravelLogAlerts\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
+use Seadragon\LaravelLogAlerts\TeamsAdaptiveCard;
 use Throwable;
 
 class TestTeamsNotification extends Command
@@ -46,7 +47,7 @@ class TestTeamsNotification extends Command
         $message = 'This is a test log alert notification from '.$siteName.'.';
 
         try {
-            $response = Http::timeout(10)->post($webhookUrl, array('text' => $message));
+            $response = Http::timeout(10)->post($webhookUrl, TeamsAdaptiveCard::fromText($message));
             if (!$response->successful()) {
                 $this->error('Could not send the test log alert to Teams: the webhook returned HTTP '.$response->status().'.');
 

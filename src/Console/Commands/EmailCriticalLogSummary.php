@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Seadragon\LaravelLogAlerts\LogEntryScanner;
+use Seadragon\LaravelLogAlerts\TeamsAdaptiveCard;
 use Throwable;
 
 class EmailCriticalLogSummary extends Command
@@ -86,7 +87,7 @@ class EmailCriticalLogSummary extends Command
             $hasFailures = true;
         } else {
             try {
-                $response = Http::timeout(10)->post($teamsWebhookUrl, array('text' => $summary));
+                $response = Http::timeout(10)->post($teamsWebhookUrl, TeamsAdaptiveCard::fromText($summary));
                 if (!$response->successful()) {
                     $this->error('Could not send the log alert to Teams: the webhook returned HTTP '.$response->status().'.');
                     $hasFailures = true;

@@ -47,7 +47,10 @@ it to source control.
 2. Find and select the **Send webhook alerts to a channel** template. Configure
    its required connection or sign-in details and confirm it posts to the target
    channel.
-3. Save the workflow and copy the generated webhook URL.
+3. Save the workflow and copy the generated webhook URL. The package sends a
+   root Adaptive Card payload (`type: AdaptiveCard`), which is the shape expected
+   by the Teams **Post card in a chat or channel** action when it uses the
+   incoming request body as the card.
 4. Add that URL to the Laravel application's `.env` file:
 
    ```dotenv
