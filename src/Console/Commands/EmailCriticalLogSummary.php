@@ -5,6 +5,7 @@ namespace Seadragon\LaravelLogAlerts\Console\Commands;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Seadragon\LaravelLogAlerts\LogEntryScanner;
 use Throwable;
@@ -23,7 +24,7 @@ class EmailCriticalLogSummary extends Command
      *
      * @var string
      */
-    protected $description = 'Email a summary of recent emergency, alert, critical, and error log entries';
+    protected $description = 'Send a summary of recent emergency, alert, critical, and error log entries by email and optionally to Teams';
 
     /**
      * Execute the console command.
@@ -54,32 +55,52 @@ class EmailCriticalLogSummary extends Command
         }
 
         if (!app()->environment('production')) {
-            $this->info('Not sending the log alert email because APP_ENV is not production.');
+            $this->info('Not sending log alert notifications because APP_ENV is not production.');
 
             return 0;
         }
 
+        $hasFailures = false;
         $recipient = config('log-alerts.recipient');
         if (!is_string($recipient) || filter_var($recipient, FILTER_VALIDATE_EMAIL) === false) {
             $this->error('Set a valid DEVELOPER_EMAIL in the application .env file.');
-
-            return 1;
+            $hasFailures = true;
+        } else {
+            try {
+                Mail::raw($summary, function ($message) use ($recipient, $siteName) {
+                    $message->to($recipient)
+                        ->subject('['.$siteName.'] Laravel log alert');
+                });
+                $this->info('Sent the log alert email to '.$recipient.'.');
+            } catch (Throwable $exception) {
+                $this->error('Could not send the log alert email: '.$exception->getMessage());
+                $hasFailures = true;
+            }
         }
 
-        try {
-            Mail::raw($summary, function ($message) use ($recipient, $siteName) {
-                $message->to($recipient)
-                    ->subject('['.$siteName.'] Laravel log alert');
-            });
-        } catch (Throwable $exception) {
-            $this->error('Could not send the log alert email: '.$exception->getMessage());
-
-            return 1;
+        $teamsWebhookUrl = config('log-alerts.teams_webhook_url');
+        if (!is_string($teamsWebhookUrl) || trim($teamsWebhookUrl) === '') {
+            $this->info('Skipping the Teams notification because TEAMS_WEBHOOK_URL is not set.');
+        } elseif (filter_var($teamsWebhookUrl, FILTER_VALIDATE_URL) === false || parse_url($teamsWebhookUrl, PHP_URL_SCHEME) !== 'https') {
+            $this->error('Set a valid HTTPS TEAMS_WEBHOOK_URL in the application .env file.');
+            $hasFailures = true;
+        } else {
+            try {
+                $response = Http::timeout(10)->post($teamsWebhookUrl, array('text' => $summary));
+                if (!$response->successful()) {
+                    $this->error('Could not send the log alert to Teams: the webhook returned HTTP '.$response->status().'.');
+                    $hasFailures = true;
+                } else {
+                    $this->info('Sent a summary of '.count($entries).' log entries for '.$siteName.' to Teams.');
+                }
+            } catch (Throwable $exception) {
+                // Avoid exposing the webhook URL, which may be included in transport exception messages.
+                $this->error('Could not send the log alert to Teams because the webhook request failed.');
+                $hasFailures = true;
+            }
         }
 
-        $this->info('Sent a summary of '.count($entries).' log entries for '.$siteName.'.');
-
-        return 0;
+        return $hasFailures ? 1 : 0;
     }
 
     /**

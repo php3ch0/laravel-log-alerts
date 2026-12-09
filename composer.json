@@ -1,11 +1,12 @@
 {
     "name": "seadragon/laravel-log-alerts",
-    "description": "Daily email summaries of recent Laravel application errors.",
+    "description": "Daily email and optional Microsoft Teams summaries of recent Laravel application errors.",
     "type": "library",
     "license": "proprietary",
     "require": {
         "php": "^7.3 || ^8.0",
         "illuminate/console": "^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
+        "illuminate/http": "^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
         "illuminate/support": "^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0"
     },
     "autoload": {

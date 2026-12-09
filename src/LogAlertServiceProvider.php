@@ -5,6 +5,8 @@ namespace Seadragon\LaravelLogAlerts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Seadragon\LaravelLogAlerts\Console\Commands\EmailCriticalLogSummary;
+use Seadragon\LaravelLogAlerts\Console\Commands\TestEmailNotification;
+use Seadragon\LaravelLogAlerts\Console\Commands\TestTeamsNotification;
 
 class LogAlertServiceProvider extends ServiceProvider
 {
@@ -18,6 +20,8 @@ class LogAlertServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands(array(
                 EmailCriticalLogSummary::class,
+                TestEmailNotification::class,
+                TestTeamsNotification::class,
             ));
         }
 
